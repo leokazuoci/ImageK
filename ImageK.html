@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Imagens Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .loader {
+            border-top-color: #3498db;
+            -webkit-animation: spin 1s linear infinite;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .remix-selected {
+            box-shadow: 0 0 0 4px #a855f7;
+        }
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #a855f7;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #a855f7;
+        }
+        .suggestion-selected {
+            background-color: #7e22ce;
+            box-shadow: 0 0 0 2px #a855f7;
+        }
+        .nav-link.active {
+            background-color: #a855f7;
+            color: white;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        summary::-webkit-details-marker { display: none; }
+        summary {
+            position: relative;
+            padding-left: 1.5rem;
+        }
+        summary::before {
+            content: '►';
+            position: absolute;
+            left: 0.25rem;
+            transform: rotate(0);
+            transition: transform 0.2s;
+        }
+        details[open] > summary::before {
+            transform: rotate(90deg);
+        }
+        .drag-over {
+            border-color: #a855f7 !important;
+            background-color: rgba(168, 85, 247, 0.1);
+        }
+        .toast {
+            animation: slideIn 0.3s ease-out forwards, fadeOut 0.5s ease-in 3s forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(100%); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-2"></div>
+
+    <div class="container mx-auto p-4 max-w-7xl">
+        
+        <!-- Navegação Principal -->
+        <nav class="bg-gray-800 p-2 rounded-xl flex justify-center gap-2 mb-6 shadow-lg">
+            <button class="nav-link px-4 py-2 text-sm font-semibold text-gray-300 rounded-lg hover:bg-gray-700 transition-colors" data-page="generator-page">Gerador</button>
+            <button class="nav-link px-4 py-2 text-sm font-semibold text-gray-300 rounded-lg hover:bg-gray-700 transition-colors" data-page="history-page">Histórico</button>
+            <button class="nav-link px-4 py-2 text-sm font-semibold text-gray-300 rounded-lg hover:bg-gray-700 transition-colors" data-page="characters-page">Personagens</button>
+        </nav>
+
+        <!-- Página: Gerador -->
+        <div id="generator-page" class="page">
+            <div class="bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-2xl w-full">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Gerador de Imagens Pro</h1>
+                    <p class="text-gray-400 mt-2">Crie, remixe e aprimore imagens com o poder da IA.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                         <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <div>
+                                <label for="apiKey" class="block text-sm font-medium text-gray-300 mb-2">Chave de API Gemini (Opcional)</label>
+                                <input type="password" id="apiKey" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:outline-none" placeholder="Deixe em branco para usar a chave do ambiente">
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="prompt" class="flex items-center text-sm font-medium text-gray-300">
+                                    <span>O que você quer criar ou modificar?</span>
+                                    <button id="prompt-assistant-btn" class="ml-2 text-xs bg-purple-600 hover:bg-purple-500 text-white font-semibold py-1 px-2 rounded-full inline-flex items-center transform hover:scale-110 transition-transform">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><path d="M15 4.5a4.5 4.5 0 0 1 4.5 4.5c0 1.33-1.33 3-2.25 4.5-1.33 2.25-2.25 4.5-2.25 4.5s-.92-2.25-2.25-4.5C11.33 7.5 10 6.17 10 4.5a4.5 4.5 0 0 1 4.5-4.5z"/><path d="m9.5 4.5 1-1"/><path d="m14.5 4.5-1-1"/><path d="M12 2.5v2"/><path d="m20 9.5-2-1.5"/><path d="m4 9.5 2-1.5"/><path d="M12 19.5v-2"/><circle cx="5" cy="19.5" r="2.5"/><path d="m6.5 21.5-1-1"/></svg>
+                                        Assistente
+                                    </button>
+                                </label>
+                                <button id="clear-prompt-btn" title="Limpar Prompt" class="text-gray-400 hover:text-white transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+                                </button>
+                            </div>
+                            <textarea id="prompt" rows="8" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:outline-none" placeholder="Ex: Um cão corgi vestindo uma armadura medieval..."></textarea>
+                        </div>
+                         <div>
+                            <label for="negative-prompt" class="block text-sm font-medium text-gray-300 mb-2">O que você quer evitar? (Prompt Negativo)</label>
+                            <textarea id="negative-prompt" rows="3" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:outline-none" placeholder="Ex: texto, mãos deformadas, cores feias..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div id="character-selector-wrapper">
+                            <label for="character-selector" class="block text-sm font-medium text-gray-300 mb-2">Usar Personagem Salvo</label>
+                            <select id="character-selector" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm">
+                                <option value="">Nenhum personagem selecionado</option>
+                            </select>
+                        </div>
+                        <div id="reference-container-wrapper">
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Referências de Imagem (Opcional)</label>
+                            <div id="reference-container" class="bg-gray-700/50 p-3 rounded-lg min-h-[148px] flex flex-col justify-center items-center text-center transition-colors border-2 border-dashed border-gray-600">
+                                <div id="reference-previews-container" class="flex flex-wrap gap-3 mb-3 justify-center"></div>
+                                <div id="reference-drop-zone-text" class="pointer-events-none">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto h-10 w-10 text-gray-500"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><line x1="16" x2="22" y1="5" y2="5"/><line x1="19" x2="19" y1="2" y2="8"/><path d="M12 12v-1a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2Z"/></svg>
+                                    <p class="text-gray-400 text-sm mt-2">Arraste e solte as imagens aqui</p>
+                                    <p class="text-gray-500 text-xs mt-1">ou</p>
+                                </div>
+                                <label for="imageReferenceInput" class="w-full max-w-xs mt-2 cursor-pointer bg-gray-600 hover:bg-gray-500 text-purple-300 font-semibold py-2 px-4 rounded-lg flex items-center justify-center text-sm transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                                    Selecionar Ficheiros
+                                </label>
+                                <input id="imageReferenceInput" name="imageReferenceInput" type="file" class="sr-only" accept="image/*" multiple>
+                            </div>
+                        </div>
+                        <details class="bg-gray-700/50 rounded-lg cursor-pointer transition-all duration-300">
+                            <summary class="font-semibold text-gray-300 list-none p-4">Ajustes Finos</summary>
+                            <div class="grid grid-cols-2 gap-4 p-4 border-t border-gray-600/50">
+                                <div>
+                                    <label for="aspectRatioSelect" class="block text-sm font-medium text-gray-300 mb-2">Aspect Ratio</label>
+                                    <select id="aspectRatioSelect" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm">
+                                        <option value="1:1 aspect ratio, square image">Quadrado (1:1)</option>
+                                        <option value="3:2 aspect ratio, landscape orientation">Paisagem (3:2)</option>
+                                        <option value="16:9 aspect ratio, widescreen, cinematic">Widescreen (16:9)</option>
+                                        <option value="2:3 aspect ratio, portrait orientation">Retrato (2:3)</option>
+                                        <option value="3:4 aspect ratio, portrait orientation">Retrato (3:4)</option>
+                                        <option value="9:16 aspect ratio, vertical format, portrait orientation">Widescreen Vertical (9:16)</option>
+                                    </select>
+                                </div>
+                                 <div>
+                                    <label for="styleSelect" class="block text-sm font-medium text-gray-300 mb-2">Estilo</label>
+                                    <select id="styleSelect" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm">
+                                        <option value="">Nenhum</option>
+                                        <option value="photorealistic style">Fotografia</option>
+                                        <option value="digital art style">Arte Digital</option>
+                                        <option value="cinematic style">Cinematográfico</option>
+                                        <option value="anime style">Anime</option>
+                                        <option value="fantasy art style">Fantasia</option>
+                                        <option value="cyberpunk style">Cyberpunk</option>
+                                        <option value="pixel art style">Pixel Art</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="lightingSelect" class="block text-sm font-medium text-gray-300 mb-2">Iluminação</label>
+                                    <select id="lightingSelect" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm">
+                                        <option value="">Nenhuma</option>
+                                        <option value="studio lighting">Estúdio</option>
+                                        <option value="low-light">Pouca Luz</option>
+                                        <option value="twilight lighting">Crepúsculo</option>
+                                        <option value="golden hour lighting">Golden Hour</option>
+                                        <option value="blue hour lighting">Blue Hour</option>
+                                        <option value="daylight">Luz do Dia</option>
+                                        <option value="natural light">Luz Natural</option>
+                                        <option value="neon lighting">Luz Neon</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="cameraSelect" class="block text-sm font-medium text-gray-300 mb-2">Câmera</label>
+                                    <select id="cameraSelect" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm">
+                                        <option value="">Nenhuma</option>
+                                        <option value="macro shot">Macro</option>
+                                        <option value="close-up shot">Close-up</option>
+                                        <option value="wide angle shot">Grande Angular</option>
+                                        <option value="diagonal angle shot">Ângulo Diagonal</option>
+                                        <option value="aerial view">Aéreo</option>
+                                        <option value="high angle shot">Ângulo Alto</option>
+                                        <option value="low angle shot">Ângulo Baixo</option>
+                                        <option value="oblique angle shot">Ângulo Oblíquo</option>
+                                        <option value="ground level shot">Nível do Chão</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </details>
+                        <div id="char-consistency-wrapper">
+                            <label class="flex items-center justify-between text-sm font-medium text-gray-300">
+                                <span>Consistência de Personagem</span>
+                                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                                    <input type="checkbox" name="toggle" id="charConsistencyToggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                    <label for="charConsistencyToggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer"></label>
+                                </div>
+                            </label>
+                            <p class="text-xs text-gray-500 mt-1">Requer uma imagem de referência ou um Remix selecionado.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <button id="generateBtn" class="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transform hover:scale-105 transition-transform flex items-center justify-center disabled:opacity-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="M15 4.5a4.5 4.5 0 0 1 4.5 4.5c0 1.33-1.33 3-2.25 4.5-1.33 2.25-2.25 4.5-2.25 4.5s-.92-2.25-2.25-4.5C11.33 7.5 10 6.17 10 4.5a4.5 4.5 0 0 1 4.5-4.5z"/><path d="m9.5 4.5 1-1"/><path d="m14.5 4.5-1-1"/><path d="M12 2.5v2"/><path d="m20 9.5-2-1.5"/><path d="m4 9.5 2-1.5"/><path d="M12 19.5v-2"/><circle cx="5" cy="19.5" r="2.5"/><path d="m6.5 21.5-1-1"/></svg>
+                        <span id="button-text">Gerar 2 Imagens</span>
+                    </button>
+                </div>
+            </div>
+            <div class="mt-8">
+                 <h2 class="text-2xl font-bold mb-4 text-gray-300">Resultado Atual</h2>
+                 <div id="result" class="min-h-[256px] bg-gray-800/50 rounded-lg flex items-center justify-center p-4 border-2 border-dashed border-gray-700">
+                    <div id="loader" class="hidden text-center">
+                        <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mx-auto mb-4"></div>
+                        <p class="text-gray-400">Gerando suas obras-primas...</p>
+                    </div>
+                    <div id="current-images-container" class="w-full grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <div id="placeholder" class="text-center text-gray-500">Sua nova geração aparecerá aqui.</div>
+                    <div id="errorMessage" class="hidden text-center text-red-400 p-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Página: Histórico -->
+        <div id="history-page" class="page">
+            <div class="bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-2xl w-full">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Histórico de Imagens</h1>
+                    <p class="text-gray-400 mt-2">Veja todas as imagens que você já criou.</p>
+                </div>
+
+                <!-- Seção de Gerenciamento de Dados -->
+                <div class="mb-8 p-4 bg-gray-700/50 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
+                    <h3 class="text-lg font-semibold text-gray-200">Gerenciar Dados:</h3>
+                    <button id="export-data-btn" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                        Exportar Dados
+                    </button>
+                    <label class="w-full sm:w-auto bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-4 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                        Importar Dados
+                        <input type="file" id="import-data-input" class="hidden" accept=".json">
+                    </label>
+                </div>
+
+                <div id="full-history-container" class="space-y-8">
+                    <p id="full-history-placeholder" class="text-gray-500 col-span-full text-center py-10">Seu histórico está vazio.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Página: Personagens -->
+        <div id="characters-page" class="page">
+            <div class="bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-2xl w-full">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Gerenciar Personagens</h1>
+                    <p class="text-gray-400 mt-2">Crie e salve personagens para usar em suas gerações.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Formulário de Criação -->
+                    <div class="bg-gray-700/50 p-6 rounded-lg">
+                        <h2 class="text-xl font-bold mb-4">Criar Novo Personagem</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="char-name" class="block text-sm font-medium text-gray-300 mb-2">Nome do Personagem</label>
+                                <input type="text" id="char-name" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none" placeholder="Ex: Grog, o Bárbaro">
+                            </div>
+                            <div>
+                                <label for="char-images" class="block text-sm font-medium text-gray-300 mb-2">Imagens de Referência</label>
+                                <input type="file" id="char-images" multiple accept="image/*" class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-500">
+                            </div>
+                            <div id="char-previews" class="flex flex-wrap gap-2 min-h-[72px]"></div>
+                            <button id="save-char-btn" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-4 rounded-lg">Salvar Personagem</button>
+                        </div>
+                    </div>
+                    <!-- Lista de Personagens Salvos -->
+                    <div class="bg-gray-700/50 p-6 rounded-lg">
+                        <h2 class="text-xl font-bold mb-4">Personagens Salvos</h2>
+                        <div id="saved-chars-list" class="space-y-3 max-h-96 overflow-y-auto">
+                           <p id="no-chars-placeholder" class="text-gray-500 text-center py-10">Nenhum personagem salvo.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    
+    <!-- Modais (compartilhados entre páginas) -->
+    <div id="download-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg p-8 shadow-xl text-center">
+            <h3 class="text-xl font-bold mb-4">Download da Imagem</h3>
+            <p class="text-gray-300 mb-6">Deseja tentar melhorar a resolução (Upscale) antes de baixar?</p>
+            <div id="modal-loader" class="hidden text-center mb-4">
+                 <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-8 w-8 mx-auto"></div>
+                 <p class="text-gray-400 mt-2 text-sm">Realizando upscale... Por favor, aguarde.</p>
+            </div>
+            <div id="modal-buttons" class="flex justify-center gap-4">
+                <button id="download-normal-btn" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-lg">Não, baixar normal</button>
+                <button id="download-upscale-btn" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-6 rounded-lg">Sim, fazer Upscale</button>
+            </div>
+            <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-400 hover:text-white">&times;</button>
+        </div>
+    </div>
+    <div id="assistant-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-lg p-8 shadow-xl w-full max-w-2xl transform transition-all">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">✨ Assistente de Prompt</h3>
+                <button id="close-assistant-modal-btn" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div id="assistant-content">
+                <p class="text-gray-400 mb-4">Use o assistente para gerar novas ideias ou melhorar seu prompt atual.</p>
+                <div class="mb-4">
+                    <label for="theme-input" class="block text-sm font-medium text-gray-300 mb-2">Digite um tema para gerar ideias:</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="theme-input" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none" placeholder="Ex: criatura da floresta mágica">
+                        <button id="generate-ideas-btn" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-4 rounded-lg">Gerar Ideias</button>
+                    </div>
+                </div>
+                <div class="text-center my-4 text-gray-500">OU</div>
+                <div class="mb-4">
+                    <label for="current-prompt-display" class="block text-sm font-medium text-gray-300 mb-2">Melhore seu prompt atual:</label>
+                    <textarea id="current-prompt-display" rows="3" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2" readonly></textarea>
+                    <button id="enhance-prompt-btn" class="mt-2 w-full bg-pink-600 hover:bg-pink-500 text-white font-bold py-2 px-4 rounded-lg disabled:opacity-50" disabled>Melhorar Prompt</button>
+                </div>
+                <hr class="border-gray-600 my-6">
+                <h4 class="text-lg font-semibold mb-3 text-gray-300">Sugestões:</h4>
+                <div id="assistant-loader" class="hidden text-center">
+                    <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-8 w-8 mx-auto"></div>
+                    <p class="text-gray-400 mt-2 text-sm">O gênio criativo está pensando...</p>
+                </div>
+                <div id="assistant-results" class="space-y-3 max-h-64 overflow-y-auto pr-2"></div>
+                <div id="assistant-error" class="hidden text-center text-red-400 p-2"></div>
+                <div class="mt-6 flex justify-end">
+                    <button id="use-suggestion-btn" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-6 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Usar Prompt
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="analysis-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-lg p-8 shadow-xl w-full max-w-2xl transform transition-all">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-teal-400">✨ Análise de Imagem</h3>
+                <button id="close-analysis-modal-btn" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div id="analysis-content" class="flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0">
+                    <img id="analysis-image-preview" src="" class="w-32 h-32 md:w-48 md:h-48 object-cover rounded-lg">
+                </div>
+                <div class="flex-grow">
+                    <p class="text-gray-400 mb-4 text-sm">A IA analisou sua imagem e gerou o prompt abaixo:</p>
+                    <div id="analysis-loader" class="hidden text-center py-10">
+                        <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-8 w-8 mx-auto"></div>
+                        <p class="text-gray-400 mt-2 text-sm">Analisando pixels e sonhando com palavras...</p>
+                    </div>
+                    <textarea id="analysis-result-text" rows="6" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2" readonly></textarea>
+                    <div id="analysis-error" class="hidden text-center text-red-400 p-2"></div>
+                    <div class="mt-4 flex justify-end">
+                         <button id="use-analysis-btn" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                            Usar este Prompt
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- CONSTANTS ---
+        const MAX_HISTORY_ITEMS = 50;
+
+        // --- STATE MANAGEMENT ---
+        let imageHistory = [];
+        let savedCharacters = [];
+        let uploadedReferences = [];
+        let characterCreationImages = [];
+        let selectedRemixBase64 = null;
+        let imageToDownload = null;
+        let selectedSuggestionElement = null;
+
+        // --- DOM Elements ---
+        // Generator Page
+        const generateBtn = document.getElementById('generateBtn');
+        const promptInput = document.getElementById('prompt');
+        const negativePromptInput = document.getElementById('negative-prompt');
+        const apiKeyInput = document.getElementById('apiKey');
+        const loader = document.getElementById('loader');
+        const placeholder = document.getElementById('placeholder');
+        const errorMessage = document.getElementById('errorMessage');
+        const currentImagesContainer = document.getElementById('current-images-container');
+        const imageReferenceInput = document.getElementById('imageReferenceInput');
+        const referenceContainer = document.getElementById('reference-container');
+        const referencePreviewsContainer = document.getElementById('reference-previews-container');
+        const referenceDropZoneText = document.getElementById('reference-drop-zone-text');
+        const clearPromptBtn = document.getElementById('clear-prompt-btn');
+        const charConsistencyToggle = document.getElementById('charConsistencyToggle');
+        const characterSelector = document.getElementById('character-selector');
+        // Selectors
+        const aspectRatioSelect = document.getElementById('aspectRatioSelect');
+        const styleSelect = document.getElementById('styleSelect');
+        const lightingSelect = document.getElementById('lightingSelect');
+        const cameraSelect = document.getElementById('cameraSelect');
+        // History Page
+        const fullHistoryContainer = document.getElementById('full-history-container');
+        const fullHistoryPlaceholder = document.getElementById('full-history-placeholder');
+        const exportDataBtn = document.getElementById('export-data-btn');
+        const importDataInput = document.getElementById('import-data-input');
+        // Characters Page
+        const charNameInput = document.getElementById('char-name');
+        const charImagesInput = document.getElementById('char-images');
+        const charPreviewsContainer = document.getElementById('char-previews');
+        const saveCharBtn = document.getElementById('save-char-btn');
+        const savedCharsList = document.getElementById('saved-chars-list');
+        const noCharsPlaceholder = document.getElementById('no-chars-placeholder');
+        // Navigation
+        const navLinks = document.querySelectorAll('.nav-link');
+        const pages = document.querySelectorAll('.page');
+        // Modals (common)
+        const downloadModal = document.getElementById('download-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const downloadNormalBtn = document.getElementById('download-normal-btn');
+        const downloadUpscaleBtn = document.getElementById('download-upscale-btn');
+        const modalLoader = document.getElementById('modal-loader');
+        const modalButtons = document.getElementById('modal-buttons');
+        // Assistant Modal
+        const assistantModal = document.getElementById('assistant-modal');
+        const openAssistantBtn = document.getElementById('prompt-assistant-btn');
+        const closeAssistantBtn = document.getElementById('close-assistant-modal-btn');
+        const themeInput = document.getElementById('theme-input');
+        const generateIdeasBtn = document.getElementById('generate-ideas-btn');
+        const currentPromptDisplay = document.getElementById('current-prompt-display');
+        const enhancePromptBtn = document.getElementById('enhance-prompt-btn');
+        const assistantLoader = document.getElementById('assistant-loader');
+        const assistantResults = document.getElementById('assistant-results');
+        const assistantError = document.getElementById('assistant-error');
+        const useSuggestionBtn = document.getElementById('use-suggestion-btn');
+        // Analysis Modal
+        const analysisModal = document.getElementById('analysis-modal');
+        const closeAnalysisModalBtn = document.getElementById('close-analysis-modal-btn');
+        const analysisImagePreview = document.getElementById('analysis-image-preview');
+        const analysisLoader = document.getElementById('analysis-loader');
+        const analysisResultText = document.getElementById('analysis-result-text');
+        const analysisError = document.getElementById('analysis-error');
+        const useAnalysisBtn = document.getElementById('use-analysis-btn');
+
+
+        // --- INITIALIZATION ---
+        function init() {
+            loadHistory();
+            loadCharacters();
+            renderFullHistory();
+            renderSavedCharactersList();
+            populateCharacterSelector();
+            
+            navLinks.forEach(link => link.addEventListener('click', handleNavClick));
+            showPage('generator-page');
+
+            // Generator Event Listeners
+            generateBtn.addEventListener('click', handleGenerationRequest);
+            imageReferenceInput.addEventListener('change', handleReferenceUpload);
+            clearPromptBtn.addEventListener('click', () => {
+                promptInput.value = '';
+                updateAssistantPrompt();
+            });
+            characterSelector.addEventListener('change', handleCharacterSelection);
+            
+            // Drag and Drop Listeners
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                referenceContainer.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+            });
+            ['dragenter', 'dragover'].forEach(eventName => {
+                referenceContainer.addEventListener(eventName, () => referenceContainer.classList.add('drag-over'), false);
+            });
+            ['dragleave', 'drop'].forEach(eventName => {
+                referenceContainer.addEventListener(eventName, () => referenceContainer.classList.remove('drag-over'), false);
+            });
+            referenceContainer.addEventListener('drop', handleDrop, false);
+
+            // History Page Listeners
+            exportDataBtn.addEventListener('click', handleExportData);
+            importDataInput.addEventListener('change', handleImportData);
+            
+            // Character Page Listeners
+            charImagesInput.addEventListener('change', handleCharacterImageSelection);
+            saveCharBtn.addEventListener('click', handleSaveCharacter);
+
+            // Modal Listeners
+            closeModalBtn.addEventListener('click', () => downloadModal.classList.add('hidden'));
+            downloadNormalBtn.addEventListener('click', () => downloadImage(imageToDownload, 'generated-image.png'));
+            downloadUpscaleBtn.addEventListener('click', handleUpscaleRequest);
+            
+            // Assistant Listeners
+            openAssistantBtn.addEventListener('click', openAssistantModal);
+            closeAssistantBtn.addEventListener('click', () => assistantModal.classList.add('hidden'));
+            generateIdeasBtn.addEventListener('click', handleGenerateIdeas);
+            enhancePromptBtn.addEventListener('click', handleEnhancePrompt);
+            promptInput.addEventListener('input', updateAssistantPrompt);
+            useSuggestionBtn.addEventListener('click', handleUseSuggestion);
+
+            // Analysis Listeners
+            closeAnalysisModalBtn.addEventListener('click', () => analysisModal.classList.add('hidden'));
+            useAnalysisBtn.addEventListener('click', handleUseAnalysis);
+        }
+
+        // --- NAVIGATION ---
+        function handleNavClick(event) {
+            const pageId = event.target.dataset.page;
+            showPage(pageId);
+        }
+
+        function showPage(pageId) {
+            pages.forEach(page => {
+                page.classList.toggle('active', page.id === pageId);
+            });
+            navLinks.forEach(link => {
+                link.classList.toggle('active', link.dataset.page === pageId);
+            });
+            if (pageId === 'history-page') {
+                renderFullHistory();
+            }
+             if (pageId === 'characters-page') {
+                renderSavedCharactersList();
+            }
+        }
+
+        // --- LOCAL STORAGE & DATA HANDLING ---
+        function saveHistory() {
+            // Create a copy to avoid modifying the main array during the save attempt loop
+            let historyToSave = [...imageHistory];
+
+            // Keep trying to save, removing the oldest item each time the quota is exceeded
+            while (historyToSave.length > 0) {
+                try {
+                    localStorage.setItem('imageHistory', JSON.stringify(historyToSave));
+                    
+                    // If the save was successful, check if we had to remove items
+                    if (imageHistory.length !== historyToSave.length) {
+                        console.warn(`History trimmed from ${imageHistory.length} to ${historyToSave.length} items to fit storage.`);
+                        showToast("Armazenamento cheio. Histórico antigo foi removido para liberar espaço.", 'info');
+                        // Sync the main history array with the one that was successfully saved
+                        imageHistory = historyToSave;
+                    }
+                    return; // Exit successfully
+                } catch (e) {
+                    if (e.name === 'QuotaExceededError') {
+                        // Quota exceeded, remove the oldest item (from the end) and try again.
+                        historyToSave.pop();
+                    } else {
+                        // For any other error, log it and stop.
+                        console.error("Error saving history:", e);
+                        showToast("Ocorreu um erro inesperado ao salvar o histórico.", 'error');
+                        return;
+                    }
+                }
+            }
+
+            // If we've exited the loop because historyToSave is empty, it means nothing could be saved.
+            if (imageHistory.length > 0) {
+                 showToast("Armazenamento cheio. Não foi possível salvar o histórico, mesmo após remover itens antigos.", 'error');
+                 imageHistory = []; // Clear the main history to reflect this state
+                 localStorage.removeItem('imageHistory');
+            }
+        }
+
+        function loadHistory() {
+            const saved = localStorage.getItem('imageHistory');
+            if (saved) {
+                imageHistory = JSON.parse(saved);
+            }
+        }
+
+        function saveCharacters() {
+             try {
+                localStorage.setItem('savedCharacters', JSON.stringify(savedCharacters));
+            } catch (e) {
+                console.error("Error saving characters:", e);
+                 if (e.name === 'QuotaExceededError') {
+                    showToast("Erro ao salvar personagem: Armazenamento cheio.", 'error');
+                }
+            }
+        }
+
+        function loadCharacters() {
+            const saved = localStorage.getItem('savedCharacters');
+            if (saved) {
+                savedCharacters = JSON.parse(saved);
+            }
+        }
+        
+        // --- API CALLS ---
+        async function callGenerationAPI(prompt, base64Images = []) {
+            const userApiKey = apiKeyInput.value.trim();
+            const apiKey = userApiKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+
+            const parts = [{ text: prompt }];
+            base64Images.forEach(imgBase64 => {
+                 parts.push({ inlineData: { mimeType: "image/png", data: imgBase64.split(',')[1] } });
+            });
+            const payload = { contents: [{ parts }], generationConfig: { responseModalities: ['IMAGE'] } };
+            const response = await fetch(apiUrl, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+                let errorDetails = `[${response.status}] ${response.statusText}`;
+                try {
+                    const errorData = await response.json();
+                    errorDetails = errorData?.error?.message || JSON.stringify(errorData);
+                } catch (e) {
+                    try { errorDetails = await response.text(); } catch (textErr) { /* fallback to status text */ }
+                }
+                throw new Error(`Gemini API Error: ${errorDetails}`);
+            }
+            const result = await response.json();
+            const candidate = result?.candidates?.[0];
+            if (!candidate || (candidate.finishReason && candidate.finishReason !== 'STOP')) {
+                const reason = candidate?.finishReason || 'Desconhecido';
+                let message = `A geração falhou: ${reason}.`;
+                if (reason === 'SAFETY') message = 'Geração bloqueada por segurança. Ajuste seu prompt.';
+                throw new Error(message);
+            }
+            const imageDataPart = candidate?.content?.parts?.find(p => p.inlineData);
+            if (!imageDataPart?.inlineData?.data) {
+                const textPart = candidate?.content?.parts?.find(p => p.text);
+                if (textPart?.text?.trim()) { throw new Error(`API respondeu com texto: "${textPart.text.trim()}"`); }
+                throw new Error('Resposta da API não continha dados de imagem válidos.');
+            }
+            return `data:image/png;base64,${imageDataPart.inlineData.data}`;
+        }
+
+        async function callTextGenerationAPI(systemInstruction, userPrompt) {
+            const userApiKey = apiKeyInput.value.trim();
+            const apiKey = userApiKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+            };
+            const response = await fetch(apiUrl, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+                let errorDetails = `[${response.status}] ${response.statusText}`;
+                try {
+                   const errorData = await response.json();
+                   errorDetails = errorData?.error?.message || JSON.stringify(errorData);
+                } catch (e) {
+                   try { errorDetails = await response.text(); } catch (textErr) { /* fallback to status text */ }
+                }
+                throw new Error(`Gemini Text API Erro: ${errorDetails}`);
+            }
+            const result = await response.json();
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error("A API Gemini não retornou um texto válido.");
+            return text;
+        }
+
+        async function callImageToTextAPI(userPrompt, base64Image) {
+            const userApiKey = apiKeyInput.value.trim();
+            const apiKey = userApiKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            
+            const parts = [
+                { text: userPrompt },
+                { inlineData: { mimeType: "image/png", data: base64Image.split(',')[1] } }
+            ];
+
+            const payload = { contents: [{ parts }] };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                let errorDetails = `[${response.status}] ${response.statusText}`;
+                try {
+                   const errorData = await response.json();
+                   errorDetails = errorData?.error?.message || JSON.stringify(errorData);
+                } catch (e) {
+                   try { errorDetails = await response.text(); } catch (textErr) { /* fallback to status text */ }
+                }
+                throw new Error(`Gemini Image-to-Text API Erro: ${errorDetails}`);
+            }
+            const result = await response.json();
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error("A API Gemini não retornou uma descrição de texto válida.");
+            return text;
+        }
+
+        // --- GENERATOR PAGE LOGIC ---
+        async function handleGenerationRequest() {
+            if (!promptInput.value) {
+                showError('Por favor, digite um prompt.');
+                return;
+            }
+            setLoadingState(true);
+            const promptEnhancers = [aspectRatioSelect.value, styleSelect.value, lightingSelect.value, cameraSelect.value].filter(Boolean);
+            let enhancedPrompt = [promptInput.value, ...promptEnhancers].join(', ');
+            
+            const negativePrompt = negativePromptInput.value.trim();
+            if (negativePrompt) {
+                enhancedPrompt += `. Evite o seguinte: ${negativePrompt}`;
+            }
+
+            let finalPrompt = enhancedPrompt;
+            const referenceImages = uploadedReferences.map(ref => ref.base64);
+            if(selectedRemixBase64) referenceImages.unshift(selectedRemixBase64);
+            if (referenceImages.length > 0 && charConsistencyToggle.checked) {
+                 finalPrompt = `Referência para consistência de personagem e estilo. ${finalPrompt}`;
+            }
+            try {
+                const results = await Promise.all([callGenerationAPI(finalPrompt, referenceImages), callGenerationAPI(finalPrompt, referenceImages)]);
+                const newImages = results.map(url => ({ id: crypto.randomUUID(), url, date: new Date().toISOString() }));
+                imageHistory.unshift(...newImages);
+                if (imageHistory.length > MAX_HISTORY_ITEMS) {
+                    imageHistory.length = MAX_HISTORY_ITEMS;
+                }
+                saveHistory();
+                renderImageGroup(newImages, currentImagesContainer, 'current');
+                clearError();
+                placeholder.classList.add('hidden');
+            } catch (error) {
+                console.error('Erro na geração paralela:', error);
+                showError(error.message || 'Ocorreu um erro desconhecido.');
+            } finally {
+                setLoadingState(false);
+            }
+        }
+        
+        // --- Drag & Drop ---
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleDrop(e) {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            handleFileSelection(files, (newRefs) => {
+                uploadedReferences.push(...newRefs);
+                renderReferencePreviews();
+                characterSelector.value = '';
+                selectedRemixBase64 = null;
+            });
+        }
+        
+        function handleReferenceUpload(event) {
+            const files = event.target.files;
+            if (!files) return;
+            handleFileSelection(files, (newRefs) => {
+                uploadedReferences.push(...newRefs);
+                renderReferencePreviews();
+                characterSelector.value = '';
+                selectedRemixBase64 = null;
+            });
+        }
+        
+        function handleCharacterSelection() {
+            const charId = characterSelector.value;
+            if (!charId) {
+                uploadedReferences = [];
+                renderReferencePreviews();
+                return;
+            }
+            const character = savedCharacters.find(c => c.id === charId);
+            if (character) {
+                uploadedReferences = character.images.map((base64, index) => ({
+                    id: `${charId}-${index}`,
+                    base64
+                }));
+                renderReferencePreviews();
+                charConsistencyToggle.checked = true;
+            }
+        }
+        
+        function handleFileSelection(files, callback) {
+             let filesToProcess = Array.from(files);
+             let results = [];
+             filesToProcess.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    results.push({ id: crypto.randomUUID(), base64: e.target.result });
+                    if (results.length === filesToProcess.length) {
+                        callback(results);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = null;
+        }
+
+        // --- HISTORY PAGE LOGIC ---
+        function handleExportData() {
+            if (imageHistory.length === 0 && savedCharacters.length === 0) {
+                showToast("Não há dados para exportar.", 'info');
+                return;
+            }
+            const dataToExport = { history: imageHistory, characters: savedCharacters };
+            const dataStr = JSON.stringify(dataToExport, null, 2);
+            const dataBlob = new Blob([dataStr], {type: "application/json"});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.download = 'dados_gerador.json';
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function handleImportData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.history && data.characters) {
+                        imageHistory = data.history;
+                        savedCharacters = data.characters;
+                        saveHistory();
+                        saveCharacters();
+                        renderFullHistory();
+                        renderSavedCharactersList();
+                        populateCharacterSelector();
+                        showToast("Dados importados com sucesso!");
+                    } else {
+                        showToast("Arquivo inválido. Certifique-se de que ele contém 'history' e 'characters'.", 'error');
+                    }
+                } catch (err) {
+                    console.error("Erro ao importar dados:", err);
+                    showToast("Ocorreu um erro ao ler o arquivo. Ele pode estar corrompido.", 'error');
+                }
+            };
+            reader.readAsText(file);
+            importDataInput.value = null; 
+        }
+
+        function renderFullHistory() {
+            fullHistoryContainer.innerHTML = '';
+            if (imageHistory.length === 0) {
+                fullHistoryPlaceholder.classList.remove('hidden');
+                return;
+            }
+            fullHistoryPlaceholder.classList.add('hidden');
+            const groupedByDate = imageHistory.reduce((acc, image) => {
+                const date = new Date(image.date).toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric' });
+                if (!acc[date]) acc[date] = [];
+                acc[date].push(image);
+                return acc;
+            }, {});
+            for (const date in groupedByDate) {
+                const dateHeader = document.createElement('h3');
+                dateHeader.className = 'text-xl font-bold text-gray-300 border-b border-gray-700 pb-2 mb-4';
+                dateHeader.textContent = date;
+                const gridContainer = document.createElement('div');
+                gridContainer.className = 'grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4';
+                renderImageGroup(groupedByDate[date], gridContainer, `history-${date.replace(/\s/g, '-')}`);
+                fullHistoryContainer.appendChild(dateHeader);
+                fullHistoryContainer.appendChild(gridContainer);
+            }
+        }
+
+        // --- CHARACTERS PAGE LOGIC ---
+        function handleCharacterImageSelection(event) {
+            const files = event.target.files;
+            if (!files) return;
+            handleFileSelection(files, (newImages) => {
+                characterCreationImages.push(...newImages.map(img => img.base64));
+                renderCharacterCreationPreviews();
+            });
+        }
+        
+        function handleSaveCharacter() {
+            const name = charNameInput.value.trim();
+            if (!name || characterCreationImages.length === 0) {
+                showToast("Por favor, forneça um nome e pelo menos uma imagem.", 'error');
+                return;
+            }
+            savedCharacters.push({ id: crypto.randomUUID(), name, images: characterCreationImages });
+            saveCharacters();
+            populateCharacterSelector();
+            renderSavedCharactersList();
+            charNameInput.value = '';
+            charImagesInput.value = null;
+            characterCreationImages = [];
+            renderCharacterCreationPreviews();
+            showToast(`Personagem "${name}" salvo com sucesso!`);
+        }
+        
+        function handleDeleteCharacter(charId) {
+            if (confirm("Tem certeza que deseja deletar este personagem?")) {
+                const charToDelete = savedCharacters.find(c => c.id === charId);
+                savedCharacters = savedCharacters.filter(c => c.id !== charId);
+                saveCharacters();
+                populateCharacterSelector();
+                renderSavedCharactersList();
+                showToast(`Personagem "${charToDelete.name}" deletado.`, 'info');
+            }
+        }
+        
+        // --- UI & RENDERING ---
+        function renderImageGroup(images, container, namePrefix) {
+             container.innerHTML = '';
+             images.forEach(image => {
+                const card = document.createElement('div');
+                card.className = 'relative group rounded-lg overflow-hidden';
+                const imgElement = document.createElement('img');
+                imgElement.src = image.url;
+                imgElement.className = 'w-full h-auto object-cover aspect-square transition-transform group-hover:scale-105';
+                if(selectedRemixBase64 === image.url) imgElement.classList.add('remix-selected');
+                const overlay = document.createElement('div');
+                overlay.className = 'absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-60 transition-all flex flex-col justify-between p-2 text-white';
+                
+                const topLeftContainer = document.createElement('div');
+                topLeftContainer.className = 'flex flex-col items-start gap-1 opacity-0 group-hover:opacity-100 transition-opacity';
+                
+                const radioLabel = document.createElement('label');
+                radioLabel.className = 'text-xs bg-black/60 py-1 px-2 rounded-full flex items-center cursor-pointer hover:bg-purple-600 transition-colors';
+                const radioInput = document.createElement('input');
+                radioInput.type = 'radio';
+                radioInput.name = `remix-select-${namePrefix}`;
+                radioInput.className = "sr-only peer";
+                radioInput.checked = selectedRemixBase64 === image.url;
+                radioInput.onchange = () => {
+                    selectedRemixBase64 = image.url;
+                    uploadedReferences = [];
+                    renderReferencePreviews();
+                    characterSelector.value = '';
+                    renderFullHistory();
+                    renderImageGroup(images, container, namePrefix); 
+                };
+
+                const variationsBtn = document.createElement('button');
+                variationsBtn.className = 'text-xs bg-black/60 py-1 px-2 rounded-full flex items-center cursor-pointer hover:bg-blue-600 transition-colors';
+                variationsBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><path d="M15 4.5a4.5 4.5 0 0 1 4.5 4.5c0 1.33-1.33 3-2.25 4.5-1.33 2.25-2.25 4.5-2.25 4.5s-.92-2.25-2.25-4.5C11.33 7.5 10 6.17 10 4.5a4.5 4.5 0 0 1 4.5-4.5z"/><path d="m9.5 4.5 1-1"/><path d="m14.5 4.5-1-1"/></svg>Variações`;
+                variationsBtn.title = "Criar Variações";
+                variationsBtn.onclick = () => handleCreateVariations(image.url);
+
+                radioLabel.appendChild(radioInput);
+                radioLabel.append(' Remix');
+                topLeftContainer.appendChild(radioLabel);
+                topLeftContainer.appendChild(variationsBtn);
+                overlay.appendChild(topLeftContainer);
+
+                const bottomRightContainer = document.createElement('div');
+                bottomRightContainer.className = 'flex items-center gap-1 self-end opacity-0 group-hover:opacity-100 transition-opacity';
+                const analyzeBtn = document.createElement('button');
+                analyzeBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+                analyzeBtn.className = 'bg-black/60 p-2 rounded-full hover:bg-blue-500 transition-colors';
+                analyzeBtn.title = "Analisar Imagem";
+                analyzeBtn.onclick = () => openAnalysisModal(image.url);
+                const downloadBtn = document.createElement('button');
+                downloadBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`;
+                downloadBtn.className = 'bg-black/60 p-2 rounded-full hover:bg-purple-500 transition-colors';
+                downloadBtn.title = "Baixar Imagem";
+                downloadBtn.onclick = () => {
+                    imageToDownload = image.url;
+                    downloadModal.classList.remove('hidden');
+                };
+                bottomRightContainer.appendChild(analyzeBtn);
+                bottomRightContainer.appendChild(downloadBtn);
+                overlay.appendChild(bottomRightContainer);
+
+                card.appendChild(imgElement);
+                card.appendChild(overlay);
+                container.appendChild(card);
+            });
+        }
+        
+        function populateCharacterSelector() {
+            characterSelector.innerHTML = '<option value="">Nenhum personagem selecionado</option>';
+            savedCharacters.forEach(char => {
+                const option = document.createElement('option');
+                option.value = char.id;
+                option.textContent = char.name;
+                characterSelector.appendChild(option);
+            });
+        }
+
+        function renderReferencePreviews() {
+            referencePreviewsContainer.innerHTML = '';
+            if (uploadedReferences.length > 0) {
+                referenceDropZoneText.classList.add('hidden');
+            } else {
+                referenceDropZoneText.classList.remove('hidden');
+            }
+            uploadedReferences.forEach(ref => {
+                const previewWrapper = document.createElement('div');
+                previewWrapper.className = "relative";
+                const img = document.createElement('img');
+                img.src = ref.base64;
+                img.className = "h-20 w-20 object-cover rounded-md";
+                const removeBtn = document.createElement('button');
+                removeBtn.title = "Remover Imagem";
+                removeBtn.className = "absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-0.5 leading-none hover:bg-red-500 flex items-center justify-center";
+                removeBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+                removeBtn.onclick = () => {
+                    uploadedReferences = uploadedReferences.filter(r => r.id !== ref.id);
+                    renderReferencePreviews();
+                };
+                previewWrapper.appendChild(img);
+                previewWrapper.appendChild(removeBtn);
+                referencePreviewsContainer.appendChild(previewWrapper);
+            });
+        }
+        
+        function renderCharacterCreationPreviews() {
+            charPreviewsContainer.innerHTML = '';
+            characterCreationImages.forEach((base64, index) => {
+                 const img = document.createElement('img');
+                 img.src = base64;
+                 img.className = "h-16 w-16 object-cover rounded-md";
+                 charPreviewsContainer.appendChild(img);
+            });
+        }
+        
+        function renderSavedCharactersList() {
+            savedCharsList.innerHTML = '';
+            if (savedCharacters.length === 0) {
+                noCharsPlaceholder.classList.remove('hidden');
+                return;
+            }
+            noCharsPlaceholder.classList.add('hidden');
+            savedCharacters.forEach(char => {
+                const charCard = document.createElement('div');
+                charCard.className = 'bg-gray-800 p-3 rounded-lg flex items-center justify-between';
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'flex items-center gap-3';
+                const previewImg = document.createElement('img');
+                previewImg.src = char.images[0];
+                previewImg.className = 'h-10 w-10 object-cover rounded-md';
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = char.name;
+                infoDiv.appendChild(previewImg);
+                infoDiv.appendChild(nameSpan);
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'text-gray-400 hover:text-red-500 transition-colors';
+                deleteBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`;
+                deleteBtn.onclick = () => handleDeleteCharacter(char.id);
+                charCard.appendChild(infoDiv);
+                charCard.appendChild(deleteBtn);
+                savedCharsList.appendChild(charCard);
+            });
+        }
+
+        // --- OTHER FUNCTIONS ---
+        async function handleUpscaleRequest() {
+            modalButtons.classList.add('hidden');
+            modalLoader.classList.remove('hidden');
+            try {
+                const upscalePrompt = "Upscale this image to 4K resolution. Recreate the image with extreme detail, enhanced textures, and photorealistic quality, while preserving the original composition, colors, and subject matter perfectly. This is an upscaling task, not a creative reinterpretation. Focus on technical quality and sharpness.";
+                const upscaledImageUrl = await callGenerationAPI(upscalePrompt, [imageToDownload]);
+                downloadImage(upscaledImageUrl, 'upscaled-image.png');
+            } catch (error) {
+                console.error("Upscale failed:", error);
+                showToast("Falha no upscale. Baixando a imagem normal.", 'info');
+                downloadImage(imageToDownload, 'generated-image.png');
+            } finally {
+                downloadModal.classList.add('hidden');
+                modalLoader.classList.add('hidden');
+                modalButtons.classList.remove('hidden');
+            }
+        }
+        
+        async function handleCreateVariations(imageUrl) {
+            showPage('generator-page');
+            window.scrollTo(0, 0);
+
+            selectedRemixBase64 = imageUrl;
+            uploadedReferences = [];
+            renderReferencePreviews();
+            characterSelector.value = '';
+            renderFullHistory();
+            renderImageGroup([], currentImagesContainer, 'current'); // Clear current results
+
+            promptInput.value = '';
+            promptInput.placeholder = 'Analisando imagem para criar um prompt...';
+            showToast("Analisando imagem...", 'info');
+
+            const userPrompt = "Descreva esta imagem num prompt detalhado e vívido, adequado para um gerador de imagens de IA. Foque nos elementos visuais, estilo, iluminação e composição.";
+            try {
+                const description = await callImageToTextAPI(userPrompt, imageUrl);
+                promptInput.value = description;
+                updateAssistantPrompt();
+                showToast("Análise concluída. Ajuste o prompt e gere as suas variações!");
+            } catch (error) {
+                console.error("Image analysis for variations failed:", error);
+                showToast("Não foi possível analisar a imagem. Use o prompt original.", 'error');
+                promptInput.placeholder = 'Ex: Um cão corgi vestindo uma armadura medieval...';
+            }
+        }
+
+        function openAssistantModal() {
+            assistantModal.classList.remove('hidden');
+            updateAssistantPrompt();
+            assistantResults.innerHTML = '';
+            assistantError.classList.add('hidden');
+            themeInput.value = '';
+            useSuggestionBtn.disabled = true;
+            selectedSuggestionElement = null;
+        }
+        function updateAssistantPrompt() {
+            const currentPrompt = promptInput.value;
+            currentPromptDisplay.value = currentPrompt;
+            enhancePromptBtn.disabled = !currentPrompt.trim();
+        }
+        function handleUseSuggestion() {
+            if (selectedSuggestionElement) {
+                promptInput.value = selectedSuggestionElement.textContent;
+                updateAssistantPrompt();
+                assistantModal.classList.add('hidden');
+            }
+        }
+        async function openAnalysisModal(imageUrl) {
+            analysisModal.classList.remove('hidden');
+            analysisImagePreview.src = imageUrl;
+            analysisResultText.value = '';
+            analysisResultText.classList.add('hidden');
+            analysisLoader.classList.remove('hidden');
+            analysisError.classList.add('hidden');
+            useAnalysisBtn.disabled = true;
+
+            const userPrompt = "Descreva esta imagem em um prompt detalhado e vívido, adequado para um gerador de imagens de IA. Foque nos elementos visuais, estilo, iluminação e composição.";
+            try {
+                const description = await callImageToTextAPI(userPrompt, imageUrl);
+                analysisResultText.value = description;
+                analysisResultText.classList.remove('hidden');
+                useAnalysisBtn.disabled = false;
+            } catch (error) {
+                console.error("Image analysis failed:", error);
+                analysisError.textContent = `Erro na análise: ${error.message}`;
+                analysisError.classList.remove('hidden');
+            } finally {
+                analysisLoader.classList.add('hidden');
+            }
+        }
+        function handleUseAnalysis() {
+            const newPrompt = analysisResultText.value;
+            if (newPrompt) {
+                promptInput.value = newPrompt;
+                updateAssistantPrompt();
+                analysisModal.classList.add('hidden');
+                showPage('generator-page');
+            }
+        }
+        async function handleGenerateIdeas() {
+            const theme = themeInput.value.trim();
+            if (!theme) {
+                showAssistantError("Por favor, digite um tema.");
+                return;
+            }
+            setAssistantLoading(true);
+            const constraints = [styleSelect.value, lightingSelect.value, cameraSelect.value].filter(Boolean).join(', ');
+            const finalUserQuery = constraints ? `${theme} (Restrições: ${constraints})` : theme;
+            const systemInstruction = `Você é um assistente criativo para um gerador de imagens IA. Com base no tema do usuário (e quaisquer restrições), gere 3 prompts detalhados e vívidos. Cada prompt deve ser um único parágrafo. Incorpore as restrições. Separe-os com '---'.`;
+            try {
+                const resultText = await callTextGenerationAPI(systemInstruction, finalUserQuery);
+                const suggestions = resultText.split('---').map(s => s.trim()).filter(Boolean);
+                renderSuggestions(suggestions);
+            } catch (error) {
+                showAssistantError(error.message);
+            } finally {
+                setAssistantLoading(false);
+            }
+        }
+        async function handleEnhancePrompt() {
+            const prompt = currentPromptDisplay.value;
+            if (!prompt) return;
+            setAssistantLoading(true);
+            const constraints = [styleSelect.value, lightingSelect.value, cameraSelect.value].filter(Boolean).join(', ');
+            const finalUserQuery = constraints ? `${prompt} (Restrições a incorporar: ${constraints})` : prompt;
+            const systemInstruction = `Você é um engenheiro de prompts para um gerador de imagens de IA. Reescreva o seguinte prompt do usuário para ser mais descritivo e detalhado, integrando elegantemente quaisquer restrições de estilo/iluminação/câmera. Forneça apenas o prompt aprimorado.`;
+            try {
+                const enhancedPrompt = await callTextGenerationAPI(systemInstruction, finalUserQuery);
+                renderSuggestions([enhancedPrompt]);
+            } catch(error) {
+                showAssistantError(error.message);
+            } finally {
+                setAssistantLoading(false);
+            }
+        }
+        function renderSuggestions(suggestions) {
+            assistantResults.innerHTML = '';
+            useSuggestionBtn.disabled = true;
+            selectedSuggestionElement = null;
+            suggestions.forEach(text => {
+                const suggestionCard = document.createElement('div');
+                suggestionCard.className = "bg-gray-700 p-3 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors";
+                suggestionCard.textContent = text;
+                suggestionCard.onclick = () => {
+                    if (selectedSuggestionElement) {
+                        selectedSuggestionElement.classList.remove('suggestion-selected');
+                    }
+                    suggestionCard.classList.add('suggestion-selected');
+                    selectedSuggestionElement = suggestionCard;
+                    useSuggestionBtn.disabled = false;
+                };
+                assistantResults.appendChild(suggestionCard);
+            });
+        }
+        function setAssistantLoading(isLoading) {
+            assistantLoader.classList.toggle('hidden', !isLoading);
+            generateIdeasBtn.disabled = isLoading;
+            enhancePromptBtn.disabled = isLoading || !promptInput.value.trim();
+            if (isLoading) {
+                assistantResults.innerHTML = '';
+                assistantError.classList.add('hidden');
+                useSuggestionBtn.disabled = true;
+            }
+        }
+        function showAssistantError(message) {
+            assistantError.textContent = `Erro: ${message}`;
+            assistantError.classList.remove('hidden');
+        }
+        function downloadImage(url, filename) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            downloadModal.classList.add('hidden');
+        }
+        function setLoadingState(isLoading) {
+            generateBtn.disabled = isLoading;
+            generateBtn.querySelector('span').textContent = isLoading ? 'Gerando...' : 'Gerar 2 Imagens';
+            if (isLoading) {
+                loader.classList.remove('hidden');
+                currentImagesContainer.classList.add('hidden');
+                placeholder.classList.add('hidden');
+                errorMessage.classList.add('hidden');
+            } else {
+                loader.classList.add('hidden');
+                currentImagesContainer.classList.remove('hidden');
+            }
+        }
+        function showError(message) {
+            errorMessage.textContent = `Erro: ${message}`;
+            errorMessage.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            currentImagesContainer.innerHTML = '';
+        }
+        function clearError() {
+            errorMessage.classList.add('hidden');
+        }
+        function showToast(message, type = 'success') {
+            const toastContainer = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let bgColor, textColor, icon;
+            switch(type) {
+                case 'error':
+                    bgColor = 'bg-red-600'; textColor = 'text-white'; break;
+                case 'info':
+                    bgColor = 'bg-blue-600'; textColor = 'text-white'; break;
+                default: // success
+                    bgColor = 'bg-green-600'; textColor = 'text-white'; break;
+            }
+            toast.className = `toast p-4 rounded-lg shadow-lg ${bgColor} ${textColor} text-sm font-semibold`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.remove();
+            }, 3500);
+        }
+
+        // KICK-OFF
+        init();
+    });
+    </script>
+</body>
+</html>
+
